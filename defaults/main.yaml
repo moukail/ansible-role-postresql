@@ -1,0 +1,20 @@
+---
+postgresql_ver: 19
+postgres_user: root
+postgres_password: pass_1234
+
+# List of PostgreSQL roles/users to manage.
+# Example:
+#   - name: appuser
+#     password: "strong-password"
+#     role_attr_flags: LOGIN
+#     state: present
+postgresql_users: []
+
+# List of PostgreSQL databases to manage.
+# Example:
+#   - name: appdb
+#     owner: appuser
+#     encoding: UTF-8
+#     state: present
+postgresql_databases: []
