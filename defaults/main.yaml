@@ -1,7 +1,7 @@
 ---
-postgresql_ver: 19
+postgresql_version: 19
 postgres_user: root
-postgres_password: "CHANGE_ME_USE_VAULT"
+postgres_root_password: "CHANGE_ME_USE_VAULT"
 
 postgresql_listen_addresses: "127.0.0.1"
 postgresql_password_encryption: scram-sha-256

@@ -5,6 +5,14 @@
       - ansible_os_family in ['Debian', 'RedHat']
     fail_msg: "The postgresql role supports Debian-family and Red Hat-family systems."
 
+- name: Validate secrets are overridden
+  ansible.builtin.assert:
+    that:
+      - postgres_root_password != 'CHANGE_ME_USE_VAULT'
+      - postgres_root_password | length >= 12
+    fail_msg: "Set strong postgres_root_password value, preferably with Ansible Vault."
+  #no_log: true
+
 - name: Install PostgreSQL on Red Hat
   ansible.builtin.include_tasks: install_redhat.yaml
   when: ansible_os_family == 'RedHat'
@@ -15,21 +23,21 @@
 
 - name: Check PostgreSQL data directory on Red Hat
   ansible.builtin.stat:
-    path: "/var/lib/pgsql/{{ postgresql_ver }}/data/PG_VERSION"
+    path: "/var/lib/pgsql/{{ postgresql_version }}/data/PG_VERSION"
   register: postgresql_version_file
   when: ansible_os_family == 'RedHat'
 
 - name: Initialize PostgreSQL on Red Hat if required
-  ansible.builtin.command: "postgresql-{{ postgresql_ver }}-setup initdb"
+  ansible.builtin.command: "postgresql-{{ postgresql_version }}-setup initdb"
   args:
-    creates: "/var/lib/pgsql/{{ postgresql_ver }}/data/PG_VERSION"
+    creates: "/var/lib/pgsql/{{ postgresql_version }}/data/PG_VERSION"
   when:
     - ansible_os_family == 'RedHat'
     - not postgresql_version_file.stat.exists
 
 - name: Set PostgreSQL service name fact
   ansible.builtin.set_fact:
-    postgresql_service_name: "{{ 'postgresql-' ~ postgresql_ver ~ '.service' if ansible_os_family == 'RedHat' else 'postgresql.service' }}"
+    postgresql_service_name: "{{ 'postgresql-' ~ postgresql_version ~ '.service' if ansible_os_family == 'RedHat' else 'postgresql.service' }}"
 
 - name: Start PostgreSQL
   ansible.builtin.systemd:
@@ -43,8 +51,8 @@
 - name: Set password for the default PostgreSQL user
   become_user: postgres
   community.postgresql.postgresql_user:
-    name: postgres
-    password: "{{ postgres_password }}"
+    name: "{{ postgres_user }}"
+    password: "{{ postgres_root_password }}"
     state: present
   no_log: true
 

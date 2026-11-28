@@ -1,9 +1,9 @@
 ---
 - name: Detect PostgreSQL configuration file paths
+  become_user: postgres
   ansible.builtin.command:
     cmd: psql -tAc "SELECT current_setting('config_file') || '|' || current_setting('hba_file');"
     chdir: /tmp
-  become_user: postgres
   register: postgresql_config_paths
   changed_when: false
 
