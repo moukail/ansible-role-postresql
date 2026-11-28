@@ -1,7 +1,20 @@
 ---
 postgresql_ver: 19
 postgres_user: root
-postgres_password: pass_1234
+postgres_password: "CHANGE_ME_USE_VAULT"
+
+postgresql_listen_addresses: "127.0.0.1"
+postgresql_password_encryption: scram-sha-256
+
+# List of pg_hba.conf rules inserted before the default host rules.
+# Example:
+#   - type: host
+#     database: appdb
+#     user: appuser
+#     address: 127.0.0.1/32
+#     method: scram-sha-256
+#     comment: ansible-managed-app
+#postgresql_hba_entries: []
 
 # List of PostgreSQL roles/users to manage.
 # Example:

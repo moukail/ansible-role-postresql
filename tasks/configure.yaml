@@ -1,0 +1,42 @@
+---
+- name: Detect PostgreSQL configuration file paths
+  ansible.builtin.command:
+    cmd: psql -tAc "SELECT current_setting('config_file') || '|' || current_setting('hba_file');"
+    chdir: /tmp
+  become_user: postgres
+  register: postgresql_config_paths
+  changed_when: false
+
+- name: Set PostgreSQL configuration path facts
+  ansible.builtin.set_fact:
+    postgresql_config_file: "{{ (postgresql_config_paths.stdout | trim).split('|')[0] }}"
+    postgresql_hba_file: "{{ (postgresql_config_paths.stdout | trim).split('|')[1] }}"
+
+- name: Configure PostgreSQL listen_addresses
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_config_file }}"
+    regexp: '^#?listen_addresses\s*='
+    line: "listen_addresses = '{{ postgresql_listen_addresses }}'"
+  notify: restart postgresql
+
+- name: Configure PostgreSQL password_encryption
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_config_file }}"
+    regexp: '^#?password_encryption\s*='
+    line: "password_encryption = '{{ postgresql_password_encryption }}'"
+  notify: restart postgresql
+
+- name: Configure PostgreSQL pg_hba.conf entries
+  ansible.builtin.lineinfile:
+    path: "{{ postgresql_hba_file }}"
+    regexp: >-
+      ^{{ item.type | default('host') }}\s+{{ item.database | regex_escape }}\s+{{ item.user | regex_escape }}\s+{{ item.address | regex_escape }}\s+.*#\s*{{ (item.comment | default('ansible-managed-' ~ item.database ~ '-' ~ item.user)) | regex_escape }}$
+    line: >-
+      {{ item.type | default('host') }} {{ item.database }} {{ item.user }} {{ item.address }} {{ item.method | default(postgresql_password_encryption) }} # {{ item.comment | default('ansible-managed-' ~ item.database ~ '-' ~ item.user) }}
+    insertbefore: '^host\s+'
+    firstmatch: true
+  loop: "{{ postgresql_hba_entries }}"
+  notify: restart postgresql
+
+- name: Flush PostgreSQL handlers before managing users and databases
+  ansible.builtin.meta: flush_handlers

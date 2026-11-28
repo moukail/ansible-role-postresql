@@ -5,34 +5,48 @@
       - ansible_os_family in ['Debian', 'RedHat']
     fail_msg: "The postgresql role supports Debian-family and Red Hat-family systems."
 
-- include_tasks: install_redhat.yaml
+- name: Install PostgreSQL on Red Hat
+  ansible.builtin.include_tasks: install_redhat.yaml
   when: ansible_os_family == 'RedHat'
-- include_tasks: install_debian.yaml
+
+- name: Install PostgreSQL on Debian
+  ansible.builtin.include_tasks: install_debian.yaml
   when: ansible_os_family == 'Debian'
 
 - name: Check PostgreSQL data directory on Red Hat
   ansible.builtin.stat:
-    path: "/var/lib/pgsql/PG_VERSION"
+    path: "/var/lib/pgsql/{{ postgresql_ver }}/data/PG_VERSION"
   register: postgresql_version_file
   when: ansible_os_family == 'RedHat'
 
 - name: Initialize PostgreSQL on Red Hat if required
-  ansible.builtin.command: postgresql-{{ postgresql_ver }}-setup --initdb
+  ansible.builtin.command: "postgresql-{{ postgresql_ver }}-setup initdb"
   args:
-    creates: "/var/lib/pgsql/PG_VERSION"
+    creates: "/var/lib/pgsql/{{ postgresql_ver }}/data/PG_VERSION"
   when:
     - ansible_os_family == 'RedHat'
     - not postgresql_version_file.stat.exists
 
+- name: Set PostgreSQL service name fact
+  ansible.builtin.set_fact:
+    postgresql_service_name: "{{ 'postgresql-' ~ postgresql_ver ~ '.service' if ansible_os_family == 'RedHat' else 'postgresql.service' }}"
+
 - name: Start PostgreSQL
   ansible.builtin.systemd:
-    name: "postgresql-{{ postgresql_ver }}.service"
+    name: "{{ postgresql_service_name }}"
     state: started
-    enabled: yes
+    enabled: true
+
+#- name: Configure PostgreSQL
+#  ansible.builtin.include_tasks: configure.yaml
 
 - name: Set password for the default PostgreSQL user
   become_user: postgres
-  ansible.builtin.command: psql -c "ALTER USER postgres WITH PASSWORD '{{ postgres_password }}';"
+  community.postgresql.postgresql_user:
+    name: postgres
+    password: "{{ postgres_password }}"
+    state: present
+  no_log: true
 
 - name: Manage PostgreSQL users
   become_user: postgres
