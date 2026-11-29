@@ -21,6 +21,6 @@
 
 - name: Install PostgreSQL
   ansible.builtin.dnf:
-    name: [python3-psycopg2, "postgresql{{ postgresql_version }}", "postgresql{{ postgresql_version }}-server"]
+    name: [acl, python3-psycopg2, "postgresql{{ postgresql_version }}", "postgresql{{ postgresql_version }}-server"]
     update_cache: yes
     state: latest
